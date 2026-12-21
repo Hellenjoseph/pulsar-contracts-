@@ -67,6 +67,8 @@ Versions follow **MAJOR.MINOR.PATCH** semantics:
 
 ## [0.2.0] - YYYY-MM-DD
 
+> **Upgrading from v0.1.0?** See the [v0.1 → v0.2 Migration Guide](docs/migrations/v0.1-to-v0.2.md) for new storage keys, changed entry-point signatures, new error codes, and recommended migration steps.
+
 ### Added
 - Subscription support for recurring payments.
 - Merchant tiers and tier-based fee configuration.

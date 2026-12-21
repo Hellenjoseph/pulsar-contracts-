@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import { useAuditLog } from "../hooks/useAuditLog";
 import { useContractCall } from "../hooks/useContractCall";
@@ -59,6 +59,65 @@ function AdminPanelContent({
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [tab, setTab] = useState<"stats" | "merchants" | "log">("stats");
   const [pendingDeactivation, setPendingDeactivation] = useState<Merchant | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!pendingDeactivation) return;
+
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    // Remember the element that opened the dialog so focus can be restored.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    triggerRef.current = previouslyFocused;
+
+    const getFocusable = (): HTMLElement[] => {
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(dialog.querySelectorAll<HTMLElement>(selector)).filter(
+        el => el.offsetParent !== null || el === document.activeElement
+      );
+    };
+
+    // Move focus to the first interactive element in the dialog.
+    const focusable = getFocusable();
+    (focusable[0] ?? dialog).focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (event.shiftKey) {
+        if (active === first || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      const trigger = triggerRef.current;
+      if (trigger && typeof trigger.focus === "function") {
+        trigger.focus();
+      }
+      triggerRef.current = null;
+    };
+  }, [pendingDeactivation]);
 
   async function loadStats() {
     await statsCall.execute(async () => {
@@ -270,28 +329,35 @@ function AdminPanelContent({
 
       {/* Deactivation confirmation modal */}
       {pendingDeactivation && (
-        <div className="admin-modal-overlay">
-          <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="deactivate-modal-title">
-            <h2 id="deactivate-modal-title" className="admin-modal-title">
+        <div className="admin-panel__modal-overlay">
+          <div
+            ref={dialogRef}
+            className="admin-panel__modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deactivate-modal-title"
+            tabIndex={-1}
+          >
+            <h2 id="deactivate-modal-title" className="admin-panel__modal-title">
               Deactivate {pendingDeactivation.name}? This cannot be undone from this UI.
             </h2>
-            <p className="admin-modal-warning">
+            <p className="admin-panel__modal-warning">
               ⚠️ This will immediately deactivate the merchant and cannot be reversed from this interface.
             </p>
-            <div className="admin-modal-actions">
+            <div className="admin-panel__modal-actions">
               <button
                 onClick={() => {
                   const address = pendingDeactivation.address;
                   setPendingDeactivation(null);
                   handleDeactivate(address);
                 }}
-                className="admin-modal-confirm"
+                className="admin-panel__modal-confirm"
               >
                 Confirm
               </button>
               <button
                 onClick={() => setPendingDeactivation(null)}
-                className="admin-modal-cancel"
+                className="admin-panel__modal-cancel"
               >
                 Cancel
               </button>
