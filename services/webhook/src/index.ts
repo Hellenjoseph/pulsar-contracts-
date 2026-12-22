@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { createRouter } from "./api";
 import { startListener } from "./listener";
+import { getEncryptionKey } from "./secrets";
 import { initStore } from "./store";
 
 const PORT = Number(process.env.PORT ?? 3001);
@@ -24,7 +25,8 @@ if (!DATABASE_URL) {
 
 async function main(): Promise<void> {
   try {
-    await initStore(DATABASE_URL);
+    getEncryptionKey(); // fail fast if secrets could not be decrypted
+    await initStore();
     console.log("[store] Webhook registrations loaded into memory cache");
   } catch (err) {
     console.error("[store] Failed to initialize webhook store:", err);
