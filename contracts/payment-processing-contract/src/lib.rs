@@ -26,6 +26,8 @@ mod prop_tests;
 mod payer_payment_history_tests;
 #[cfg(test)]
 mod feature_flag_tests;
+#[cfg(test)]
+mod signature_tamper_tests;
 
 use alloc::vec::Vec as RustVec;
 use soroban_sdk::{

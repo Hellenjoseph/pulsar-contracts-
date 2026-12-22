@@ -31,6 +31,10 @@ Versions follow **MAJOR.MINOR.PATCH** semantics:
 ## [Unreleased]
 
 ### Added
+- Automatic `needs-triage` labelling, weekly triage reminders and `help wanted` promotion (#489).
+- Tests for `useCopyToClipboard` without the Clipboard API; the fallback now always removes its temporary textarea (#490).
+- Tests and audit notes showing that changing any signed order field is rejected (#491).
+- Tests that `cleanup_expired_payments` respects the configured cleanup period (#493).
 - Subscription support: recurring payments with configurable billing intervals, subscription creation/cancellation, and per-subscription payment execution.
 - Merchant tiers and categories: merchants are assigned a tier (`Basic`, `Standard`, `Premium`) alongside the existing category (`Retail`, `Food`, `Services`, `Digital`, `Other`), with tier-based fee configuration.
 - Analytics service: aggregated merchant and global analytics, including revenue breakdowns, payment volume trends, and date-range queries.
