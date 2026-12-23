@@ -39,6 +39,17 @@ env:
 # partial lockfile change still gets a warm cache.
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Artifact retention policy (DO-041)
+# ---------------------------------------------------------------------------
+# WASM and coverage artifacts:
+#   - PR, branch and scheduled builds: 7 days
+#   - Tagged (release) builds:         90 days
+# Trivy scan reports keep 30 days. artifact-cleanup.yml runs weekly and deletes
+# WASM/coverage artifacts past these limits, including ones uploaded under the
+# old 30-day setting. Keep the numbers in both files in sync.
+# ---------------------------------------------------------------------------
+
 jobs:
   test:
     name: Test (${{ matrix.toolchain }})
@@ -177,7 +188,7 @@ jobs:
             ${{ matrix.package }}/coverage/
             ${{ matrix.package }}/lcov.info
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 7 }}
 
   # T-011: Property-based tests — run as a separate CI job so failures are
   # surfaced independently of the main unit-test suite.
@@ -290,7 +301,7 @@ jobs:
         with:
           name: payment-processing-contract.wasm
           path: target/wasm32-unknown-unknown/release/payment_processing_contract.wasm
-          retention-days: 30
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 7 }}
 
   release:
     name: Release WASM
@@ -372,7 +383,7 @@ jobs:
         with:
           name: coverage-report
           path: contracts/payment-processing-contract/lcov.info
-          retention-days: 30
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 7 }}
 
       - name: Check minimum line coverage (enforced)
         run: |
