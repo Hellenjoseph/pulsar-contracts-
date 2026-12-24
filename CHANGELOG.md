@@ -31,6 +31,10 @@ Versions follow **MAJOR.MINOR.PATCH** semantics:
 ## [Unreleased]
 
 ### Added
+- Automatic `needs-triage` labelling, weekly triage reminders and `help wanted` promotion (#489).
+- Tests for `useCopyToClipboard` without the Clipboard API; the fallback now always removes its temporary textarea (#490).
+- Tests and audit notes showing that changing any signed order field is rejected (#491).
+- Tests that `cleanup_expired_payments` respects the configured cleanup period (#493).
 - `merchant_tier_changed` event `(merchant_address, old_tier, new_tier, changed_by)` emitted by `set_merchant_tier`; it replaces `merchant_tier_set` and is watched by the webhook listener (SC-056, closes #382).
 - License header check now covers `.ts`/`.js` files, and SPDX headers were added to existing sources (MISC-052, closes #391).
 - Tests for multisig payment expiry: signing and executing after `expires_at` are rejected, including when the signature threshold was already met (T-040, closes #438).

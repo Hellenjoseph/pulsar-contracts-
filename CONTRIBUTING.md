@@ -438,27 +438,40 @@ below, applying one or more labels and setting a priority.
 
 | Label | Usage |
 |---|---|
+| `needs-triage` | Added automatically to every new issue; removed once triaged. |
 | `bug` | A defect in the code or documentation. |
 | `enhancement` | A new feature or improvement. |
 | `security` | Security-related issue; treated with elevated priority. |
 | `documentation` | Docs improvements or corrections. |
 | `question` | User questions or usage help. |
 | `good first issue` | Well-scoped task suitable for new contributors. |
+| `help wanted` | Ready for anyone to pick up; see the campaign below. |
 | `wontfix` | Out of scope or intentionally not addressed. |
 | `duplicate` | Duplicate of an existing open issue. |
 
 **Triage process**
 
-1. A maintainer reads the issue and asks for clarifying information if needed.
-2. The issue is labelled and assigned a priority (`P0`–`P3`).
-3. For bugs, the maintainer attempts to reproduce the issue and records the result in a comment.
-4. The issue is added to the project board or milestone if it will be actively worked.
+1. The [issue triage workflow](.github/workflows/issue-triage.yml) labels the new issue `needs-triage`.
+2. A maintainer reads the issue and asks for clarifying information if needed.
+3. The maintainer applies the relevant labels, assigns a priority (`P0` critical to `P3` low), and removes `needs-triage`.
+4. For bugs, the maintainer attempts to reproduce the issue and records the result in a comment.
+5. The issue is added to the project board or milestone if it will be actively worked.
 
 **SLA for first response**
 
-- All new issues receive an initial acknowledgement within **24 hours** on weekdays.
-- Critical security issues are responded to within **4 hours**.
-- Non-critical issues aim for a response within **48 hours**.
+- Critical security issues: within **4 hours**.
+- Other critical (`P0`) issues: within **48 hours**.
+- All other issues: within **1 week**.
+
+Every Monday the workflow pings the repository owner on issues that have been
+`needs-triage` for more than 7 days.
+
+**`help wanted` campaign**
+
+The same weekly run adds `help wanted` to open, unassigned `good first issue`
+items that have been triaged. To feed the campaign, maintainers label small,
+well-scoped backlog issues `good first issue` during triage. Remove
+`help wanted` when someone is assigned.
 
 ## Security Vulnerabilities
 

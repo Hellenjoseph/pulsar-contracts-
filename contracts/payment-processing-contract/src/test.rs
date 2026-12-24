@@ -2089,6 +2089,39 @@ fn test_cleanup_expired_payments() {
     }
 }
 
+/// T-047: A payment still inside the configured cleanup window is kept.
+#[test]
+fn test_cleanup_keeps_payment_within_window() {
+    let (env, client) = setup();
+    let (admin, _merchant, payer, _token) = setup_paid_order(&env, &client);
+    let paid_at = client.get_payment_by_id(&payer, &bytes(&env, "ORDER_001")).paid_at;
+    client.set_payment_cleanup_period(&admins(&env, &admin), &86_400);
+
+    // One second before the window ends, and exactly at the inclusive boundary.
+    for now in [paid_at + 86_399, paid_at + 86_400] {
+        env.ledger().with_mut(|l| l.timestamp = now);
+        assert_eq!(client.cleanup_expired_payments(&admins(&env, &admin)), 0);
+        let record = client.get_payment_by_id(&payer, &bytes(&env, "ORDER_001"));
+        assert_eq!(record.paid_at, paid_at);
+    }
+}
+
+/// T-047: A payment is removed once the configured cleanup window has passed.
+#[test]
+fn test_cleanup_removes_payment_past_window() {
+    let (env, client) = setup();
+    let (admin, _merchant, payer, _token) = setup_paid_order(&env, &client);
+    let paid_at = client.get_payment_by_id(&payer, &bytes(&env, "ORDER_001")).paid_at;
+    client.set_payment_cleanup_period(&admins(&env, &admin), &86_400);
+
+    env.ledger().with_mut(|l| l.timestamp = paid_at + 86_401);
+    assert_eq!(client.cleanup_expired_payments(&admins(&env, &admin)), 1);
+    assert_eq!(
+        client.try_get_payment_by_id(&payer, &bytes(&env, "ORDER_001")),
+        Err(Ok(PaymentError::PaymentNotFound))
+    );
+}
+
 /// T-012: Some expired, some not — only expired payments are removed.
 #[test]
 fn test_cleanup_some_expired_leaves_recent() {
