@@ -51,9 +51,48 @@ maintainers a reasonable window (default 90 days, or until a fix is shipped —
 whichever comes first) before publicly disclosing the issue. We will not
 take action against good-faith security research that respects this window.
 
+## Dependency Audits
+
+### Rust dependencies
+
+`cargo audit` runs weekly in CI to check the Rust crates in this repository for
+known vulnerabilities.
+
+### Node.js dependencies (npm)
+
+`npm audit --audit-level=high` runs **weekly** in CI across all Node.js packages
+in this repository (`sdk/`, `api/`, `indexer/`, `monitoring/`, `services/`,
+`dashboard/`, and `frontend/`).
+
+- Any **high** or **critical** vulnerability found by the audit **fails the CI
+  job**, so the issue is surfaced immediately rather than waiting for a release.
+- The audit report is sent to the security contact
+  (**euniceoyiefieo@gmail.com**) and/or filed automatically as a GitHub issue on
+  this repository, so findings are tracked until they are resolved.
+
+To reproduce the audit locally, run the following from each Node.js package
+directory:
+
+```bash
+npm audit --audit-level=high
+```
+
 ## Scope
 
 This policy covers the smart contract code in this repository. Issues in third-party dependencies (e.g. `soroban-sdk`) should be reported to their respective maintainers.
+
+## Admin-Controlled Parameter Changes
+
+Several contract parameters — including the cleanup period, multisig expiry, refund
+window, merchant tier, and token allowlist — can be changed by the admin. These
+changes follow a documented governance process covering who may propose a change,
+how it is reviewed, the required multisig approvals, the announcement procedure,
+and the minimum notice period before a change takes effect.
+
+See [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) for the full parameter change
+proposal process and the proposal template. Security researchers and users should
+consult that document to understand how admin-controlled changes are proposed,
+reviewed, approved, and announced.
 
 The recognition program below covers the off-chain services in this repository as well — see [Bounty scope](#bounty-scope) for the full list of in-scope and out-of-scope targets.
 
@@ -160,3 +199,44 @@ The Pulsar contract handles real token transfers. **An independent security audi
 All Critical and High severity findings must be resolved before deployment. The full audit report will be published in [`docs/security-audit.md`](docs/security-audit.md) once completed.
 
 See [`docs/security-audit.md`](docs/security-audit.md) for the full audit scope, recommended auditors, pre-audit checklist, and deployment gate criteria.
+
+---
+
+## Secrets Scanning (SEC-024)
+
+To prevent accidental credential commits (Stellar secret keys, API tokens,
+database passwords), the repository runs automated secrets scanning in CI.
+
+### CI job
+
+- **Tool:** `gitleaks` (with `truffleHog` as an optional secondary pass) runs
+  as a dedicated job in `.github/workflows/`.
+- **Triggers:** the job runs on **every push** and **every pull request**, so
+  a leaked secret is flagged before it can be merged.
+- **Failure behaviour:** the job fails the build on any detected secret, which
+  blocks the PR from being merged until the finding is resolved or explicitly
+  allowlisted.
+
+### Allowlist for known false positives
+
+Example and test keys (e.g. fixtures under `tests/`, `sdk/` test data, and
+documentation samples) are known false positives. They are allowlisted in the
+scanner configuration file (`.gitleaks.toml` / `.gitleaksignore`), which
+supports path-based and regex-based allowlists. Any new allowlist entry must be
+justified in the PR description and reviewed by a maintainer — never allowlist
+a real credential.
+
+### GitHub Secret Scanning
+
+**GitHub Secret Scanning** (and push protection) is enabled in the repository
+settings under *Settings → Code security and analysis*. This provides a second,
+platform-level layer that detects supported secret patterns on push and alerts
+maintainers.
+
+### Container scanning and non-root policy (SEC-025)
+
+- **Trivy:** a Trivy scan step runs in CI and **fails on CRITICAL findings**,
+  including root-user issues in container images.
+- **Non-root containers:** all Dockerfiles (development and production) define
+  and run as a non-root user (`pulsar`). Containers must never run processes as
+  root (UID 0).

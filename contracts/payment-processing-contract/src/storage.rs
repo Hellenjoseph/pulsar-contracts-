@@ -775,10 +775,27 @@ pub fn push_merchant_subscription_id(env: &Env, merchant: &Address, subscription
 
 // ── Merchant stats ────────────────────────────────────────────────────────────
 
+/// Returns `true` when the merchant exists and is active.
+///
+/// SC-069 (soft-delete): `DataKey::MerchantStats(address)` is only TTL-bumped
+/// while the merchant is active. Once a merchant is deactivated, its stats
+/// entry is left to expire naturally after `TTL_LEDGERS` instead of being
+/// refreshed indefinitely. See `docs/adr/0007-merchant-stats-ttl.md`.
+pub fn merchant_is_active(env: &Env, merchant: &Address) -> bool {
+    match env
+        .storage()
+        .persistent()
+        .get::<DataKey, Merchant>(&DataKey::Merchant(merchant.clone()))
+    {
+        Some(m) => m.active,
+        None => false,
+    }
+}
+
 pub fn get_merchant_stats(env: &Env, merchant: &Address) -> MerchantStats {
     let key = DataKey::MerchantStats(merchant.clone());
     let result: Option<MerchantStats> = env.storage().persistent().get(&key);
-    if result.is_some() {
+    if result.is_some() && merchant_is_active(env, merchant) {
         env.storage()
             .persistent()
             .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
@@ -795,9 +812,23 @@ pub fn get_merchant_stats(env: &Env, merchant: &Address) -> MerchantStats {
 pub fn save_merchant_stats(env: &Env, stats: &MerchantStats) {
     let key = DataKey::MerchantStats(stats.merchant_address.clone());
     env.storage().persistent().set(&key, stats);
+    // SC-069: only refresh the TTL for active merchants so that stats for
+    // deactivated merchants expire naturally instead of growing unboundedly.
+    if merchant_is_active(env, &stats.merchant_address) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
+    }
+}
+
+/// Hard-delete helper for `DataKey::MerchantStats(address)`.
+///
+/// Not used by the default soft-delete path (SC-069); provided for admin
+/// cleanup tooling or if a future ADR switches to hard-delete on deactivation.
+pub fn remove_merchant_stats(env: &Env, merchant: &Address) {
     env.storage()
         .persistent()
-        .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
+        .remove(&DataKey::MerchantStats(merchant.clone()));
 }
 
 // ── Emergency stop / pause flag (SEC-010) ─────────────────────────────────────
@@ -816,4 +847,61 @@ pub fn is_paused(env: &Env) -> bool {
 /// Set or clear the contract-paused flag.
 pub fn set_paused(env: &Env, paused: bool) {
     env.storage().instance().set(&DataKey::Paused, &paused);
+}
+
+// ── Per-payer spend limits (MISC-047) ─────────────────────────────────────────
+
+/// Return the configured daily spend limit for `payer` on `token`, if any.
+///
+/// A `None` result means no limit is enforced for that payer/token pair.
+pub fn get_payer_spend_limit(env: &Env, payer: &Address, token: &Address) -> Option<i128> {
+    let key = DataKey::PayerSpendLimit(payer.clone(), token.clone());
+    let result: Option<i128> = env.storage().persistent().get(&key);
+    if result.is_some() {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
+    }
+    result
+}
+
+/// Store (or clear, when `limit` is `None`) the daily spend limit for
+/// `payer` on `token`.
+pub fn set_payer_spend_limit(env: &Env, payer: &Address, token: &Address, limit: Option<i128>) {
+    let key = DataKey::PayerSpendLimit(payer.clone(), token.clone());
+    match limit {
+        Some(value) => {
+            env.storage().persistent().set(&key, &value);
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
+        }
+        None => {
+            env.storage().persistent().remove(&key);
+        }
+    }
+}
+
+/// Return the cumulative spend for `payer` on `token` for the current day,
+/// together with the day index it was recorded for.
+///
+/// Returns `(0, 0)` when no spend has been recorded yet.
+pub fn get_payer_daily_spend(env: &Env, payer: &Address, token: &Address) -> (u64, i128) {
+    let key = DataKey::PayerDailySpend(payer.clone(), token.clone());
+    let result: Option<(u64, i128)> = env.storage().persistent().get(&key);
+    if result.is_some() {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
+    }
+    result.unwrap_or((0, 0))
+}
+
+/// Store the cumulative spend for `payer` on `token` for the given day index.
+pub fn set_payer_daily_spend(env: &Env, payer: &Address, token: &Address, day: u64, spent: i128) {
+    let key = DataKey::PayerDailySpend(payer.clone(), token.clone());
+    env.storage().persistent().set(&key, &(day, spent));
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_LEDGERS);
 }

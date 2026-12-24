@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from "react";
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
@@ -9,6 +10,39 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
       </svg>
       {label}
     </span>
+  );
+}
+
+interface LoadingButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  loading: boolean;
+  /** Visible text shown next to the spinner while loading. */
+  loadingLabel?: string;
+}
+
+/**
+ * Button for contract calls. While loading it is announced as busy and shows a
+ * pulsing ring at full opacity; only a genuinely disabled button is dimmed.
+ */
+export function LoadingButton({
+  loading,
+  loadingLabel,
+  disabled,
+  className = "",
+  children,
+  ...rest
+}: LoadingButtonProps) {
+  const stateClass = loading
+    ? "cursor-wait ring-2 ring-offset-2 ring-blue-400 animate-pulse"
+    : "disabled:opacity-50 disabled:cursor-not-allowed";
+  return (
+    <button
+      {...rest}
+      disabled={disabled || loading}
+      className={`${className} ${stateClass}`}
+      {...(loading ? { "aria-busy": true, "aria-label": "Submitting, please wait" } : {})}
+    >
+      {loading ? <Spinner label={loadingLabel} /> : children}
+    </button>
   );
 }
 
