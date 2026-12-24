@@ -7,6 +7,7 @@ This guide provides instructions for setting up a development environment and wo
 - [Quick Start](#quick-start)
 - [System Architecture](#system-architecture)
 - [Development Setup](#development-setup)
+- [Apple Silicon (arm64)](#apple-silicon-arm64)
 - [Building](#building)
 - [Testing](#testing)
 - [Local Network](#local-network)
@@ -114,6 +115,38 @@ rustc --version
 cargo --version
 stellar --version
 docker --version
+```
+
+## Apple Silicon (arm64)
+
+M-series Macs build the contract natively. Rosetta 2, cross-compilation flags
+and custom linker settings are not required, and there is no GPU-accelerated
+build step.
+
+```bash
+xcode-select --install     # provides the linker; skip if already installed
+bash scripts/setup.sh      # run from a native arm64 terminal
+
+uname -m                   # arm64
+rustc -vV | grep host      # host: aarch64-apple-darwin
+```
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `linker 'cc' not found` or `xcrun: error: invalid active developer path` | Command Line Tools are missing. Run `xcode-select --install`. |
+| `ld: symbol(s) not found for architecture arm64`, or `host: x86_64-apple-darwin` | Rust was installed from a Rosetta shell. Run `rustup set default-host aarch64-apple-darwin && rustup toolchain install stable && rustup default stable`, then `cargo clean`. |
+| `can't find crate for 'core'` when building WASM | The active toolchain lacks the target. Run `rustup target add wasm32-unknown-unknown`. If it persists, check that `which cargo` is `~/.cargo/bin/cargo`, not a Homebrew Rust. |
+| `uname -m` prints `x86_64` | The terminal is running under Rosetta. Disable **Open using Rosetta** in its Get Info window. |
+
+### CI on macOS
+
+`macos-latest` is an arm64 runner. The `macos-arm64` CI job is opt-in, to save
+runner minutes:
+
+```bash
+gh workflow run ci.yml -f run_macos=true
 ```
 
 ## Building

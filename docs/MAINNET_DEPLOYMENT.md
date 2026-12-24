@@ -15,6 +15,19 @@ contract.
 Work through this list before touching mainnet. Do not skip items because
 "it worked on testnet."
 
+This list is the reference; live status is tracked in a pinned issue:
+
+1. A maintainer opens an issue from the **Mainnet deployment checklist**
+   template, assigns an owner to each item, and pins it. The
+   `mainnet-checklist` label must exist in the repository.
+2. Owners tick items as they finish. Close the issue as completed once all are
+   ticked.
+3. Run `gh workflow run mainnet-gate.yml` and deploy only if it passes. Any
+   future automated mainnet deploy job must call this workflow and depend on it
+   through `needs`.
+
+Keep the template and this list in sync when changing either.
+
 - [ ] **Security audit / review completed.** See
       [`docs/security-audit.md`](security-audit.md) for the project's audit
       status; do not deploy unaudited changes straight to mainnet.

@@ -9,6 +9,11 @@ on:
     - cron: '0 6 * * 1'  # Weekly on Monday at 06:00 UTC
     - cron: '0 3 * * *'  # Nightly at 03:00 UTC — fuzz run (T-023)
   workflow_dispatch:
+    inputs:
+      run_macos:
+        description: Also build and test on macOS (Apple Silicon)
+        type: boolean
+        default: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -40,6 +45,19 @@ env:
 # ---------------------------------------------------------------------------
 
 jobs:
+  # DO-042: opt-in Apple Silicon build (macos-latest is arm64).
+  macos-arm64:
+    name: Build & test (macOS arm64)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_macos
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo test --locked
+      - run: cargo build -p payment-processing-contract --target wasm32-unknown-unknown --release --locked
+
   test:
     name: Test (${{ matrix.toolchain }})
     runs-on: ubuntu-latest
