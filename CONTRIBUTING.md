@@ -6,6 +6,8 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ## Getting Started
 
+New to Stellar or Soroban? See the [Glossary](docs/GLOSSARY.md) for the terms used in this project.
+
 1. Fork the repository and clone your fork.
 2. Install prerequisites (see README).
 3. Create a feature branch: `git checkout -b feat/your-feature`.

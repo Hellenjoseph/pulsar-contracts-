@@ -1242,6 +1242,8 @@ impl PaymentContract {
             return Err(PaymentError::InvalidInput);
         }
         helper::validate_amount(order.amount)?;
+        // SC-075: reject the zero address before any token client call
+        helper::validate_token_address(&env, &order.token)?;
         helper::validate_order_id(&order.order_id)?;
         helper::validate_description(&order.description)?;
         helper::validate_metadata(&order.metadata)?;
@@ -1346,6 +1348,36 @@ impl PaymentContract {
             (order.order_id, payer, order.merchant_address, order.amount),
         );
         Ok(())
+    }
+
+    /// Return the full record of a refund.
+    ///
+    /// Restricted to the payer or merchant of the refunded payment, or an admin.
+    ///
+    /// # Errors
+    /// - [`PaymentError::RefundNotFound`] if no refund exists for `refund_id`.
+    /// - [`PaymentError::PaymentNotFound`] if the refunded payment no longer exists.
+    /// - [`PaymentError::Unauthorized`] if `caller` is not the payer, merchant,
+    ///   or an admin.
+    pub fn get_refund(
+        env: Env,
+        caller: Address,
+        refund_id: Bytes,
+    ) -> Result<types::RefundRecord, PaymentError> {
+        storage::bump_instance_ttl(&env);
+        caller.require_auth();
+        let refund = storage::get_refund(&env, &refund_id).ok_or(PaymentError::RefundNotFound)?;
+        let payment =
+            storage::get_payment(&env, &refund.order_id).ok_or(PaymentError::PaymentNotFound)?;
+        let is_admin = if let Some(config) = storage::get_admin_config(&env) {
+            config.admins.contains(&caller)
+        } else {
+            storage::get_admin(&env).map_or(false, |admin| admin == caller)
+        };
+        if caller != payment.payer && caller != payment.merchant_address && !is_admin {
+            return Err(PaymentError::Unauthorized);
+        }
+        Ok(refund)
     }
 
     /// Process multiple payments from the same payer in a single contract
