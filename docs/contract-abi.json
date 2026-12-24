@@ -244,6 +244,15 @@
       "outputs": []
     },
     {
+      "name": "get_archived_payment",
+      "doc": "Returns the archived PaymentRecord for the given order ID. Accessible by the payer, merchant, or admin (same access control as get_payment_by_id). Returns PaymentNotFound if the order was never archived.",
+      "inputs": [
+        { "name": "caller",   "type": "Address" },
+        { "name": "order_id", "type": "Bytes" }
+      ],
+      "outputs": [{ "type": "PaymentRecord" }]
+    },
+    {
       "name": "cleanup_expired_payments",
       "doc": "Admin only. Removes payments older than the configured cleanup period.",
       "inputs": [

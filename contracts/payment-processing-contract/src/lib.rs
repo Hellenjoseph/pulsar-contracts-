@@ -1098,6 +1098,35 @@ impl PaymentContract {
         storage::get_merchant(&env, &merchant_address).ok_or(PaymentError::MerchantNotFound)
     }
 
+    /// Retrieve an archived payment record by its order ID (SC-070).
+    ///
+    /// Archived records are written by `archive_payment_record` under
+    /// `DataKey::ArchivedPayment(order_id)`. This query exposes them to
+    /// integrators with the same access control as `get_payment_by_id`:
+    /// the admin, the merchant, or the payer of the record may read it.
+    ///
+    /// # Parameters
+    /// - `caller` — The address requesting the record; must be authenticated.
+    /// - `order_id` — The order ID of the archived payment.
+    ///
+    /// # Returns
+    /// The archived [`PaymentRecord`] if found and the caller is authorised.
+    ///
+    /// # Errors
+    /// - [`PaymentError::PaymentNotFound`] if no archived record exists for
+    ///   `order_id`.
+    /// - [`PaymentError::Unauthorized`] if `caller` is neither the admin, the
+    ///   merchant, nor the payer of the record.
+    pub fn get_archived_payment(
+        env: Env,
+        caller: Address,
+        order_id: Bytes,
+    ) -> Result<PaymentRecord, PaymentError> {
+        storage::bump_instance_ttl(&env);
+        caller.require_auth();
+        archival::get_archived_payment(&env, &caller, &order_id)
+    }
+
     /// Update mutable profile fields of an existing merchant.
     /// Only the merchant themselves may call this.
     /// Immutable fields (address, registered_at, signing_public_key, active) are preserved.

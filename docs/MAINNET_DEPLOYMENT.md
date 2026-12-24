@@ -316,6 +316,35 @@ Notes for production:
 - To roll back, change `RELEASE_TAG` to the previous release and re-run
   `docker compose pull && docker compose up -d`.
 
+## Access logs (API and analytics services)
+
+The `api` and `analytics-service` services use
+[`morgan`](https://github.com/expressjs/morgan) as HTTP request-logging
+middleware. No extra configuration is required to enable it, but the format
+depends on `NODE_ENV`:
+
+| `NODE_ENV` | Morgan format | Output |
+| --- | --- | --- |
+| `production` | `combined` (Apache-style: remote address, timestamp, method, URL, status, response size, referrer, user agent) | stdout |
+| anything else (e.g. `development`) | `dev` (concise, colourised status/method/response-time line) | stdout |
+
+- **Output goes to stdout**, not to a file. The container runtime (Docker,
+  Kubernetes, systemd, etc.) captures stdout and forwards it to your log
+  aggregator, so `docker compose logs -f api` / `docker compose logs -f
+  analytics-service` shows the same stream that ships to your log pipeline.
+  Do not add file-based log rotation for these services; configure retention
+  in the aggregator instead.
+- **Set `NODE_ENV=production`** in the production override so the full
+  `combined` format is emitted. Leaving it unset falls back to the terse
+  `dev` format, which omits the fields (remote address, user agent, referrer)
+  most useful for auditing.
+- **Secrets are redacted.** Request URLs are logged with sensitive query
+  parameters (e.g. `token`, `access_token`, `api_key`, `secret`,
+  `signature`) replaced by `[REDACTED]`, and `Authorization` / `Cookie`
+  headers are never included in the log line. Do not add custom log
+  middleware that echoes raw headers or request bodies, and never log
+  environment variables or webhook signing secrets.
+
 ## See also
 
 - [`README.md`](../README.md) — local/testnet setup, environment seeding,

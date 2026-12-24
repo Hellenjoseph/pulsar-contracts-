@@ -924,6 +924,16 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+  # DOC-026: Every version bump must ship a migration guide. Derive the
+  # current version from the contract Cargo.toml and the previous version from
+  # the CHANGELOG, then fail if docs/migrations/v<prev>-to-v<current>.md is
+  # missing. See docs/migrations/TEMPLATE.md for the required structure.
+  migration-guide-check:
+    name: Migration Guide Exists for Version Bump
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
   # DO-036: Label pull requests by size (small/medium/large/xl) based on the
   # number of changed lines and post a warning comment when a PR exceeds 400
   # changed+added lines. Runs only on pull_request events.
@@ -970,6 +980,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify migration guide for current version
+        run: |
+          set -euo pipefail
+          CURRENT=$(grep -E '^version' contracts/payment-processing-contract/Cargo.toml \
+            | head -1 | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/')
+          if [ -z "$CURRENT" ]; then
+            echo "::error::Could not determine current version from contracts/payment-processing-contract/Cargo.toml."
+            exit 1
+          fi
+          echo "Current version: $CURRENT"
+
+          # Collect version headings from CHANGELOG.md (e.g. "## [0.2.0] - 2025-01-01").
+          VERSIONS=$(grep -E '^## \[?[0-9]+\.[0-9]+\.[0-9]+\]?' CHANGELOG.md \
+            | sed -E 's/^## \[?([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/' | head -2 || true)
+          PREV=$(echo "$VERSIONS" | sed -n '2p')
+
+          if [ -z "$PREV" ]; then
+            echo "Only one version found in CHANGELOG.md — no prior release to migrate from; skipping."
+            exit 0
+          fi
+          echo "Previous version: $PREV"
+
+          GUIDE="docs/migrations/v${PREV}-to-v${CURRENT}.md"
+          if [ ! -f "$GUIDE" ]; then
+            echo "::error::Missing migration guide $GUIDE for version bump v${PREV} -> v${CURRENT}. Create it from docs/migrations/TEMPLATE.md (see issue DOC-026)."
+            exit 1
+          fi
+          echo "Migration guide present: $GUIDE"
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
