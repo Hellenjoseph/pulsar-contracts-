@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import morgan from "morgan";
 import { randomUUID } from "crypto";

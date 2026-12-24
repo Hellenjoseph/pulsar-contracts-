@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import morgan from "morgan";
 import { randomUUID } from "crypto";
@@ -18,11 +19,12 @@ export function buildCorsOptions(env = process.env) {
     };
   }
 
-  // Production: restrict to configured origins.
+  // Production: restrict to explicitly allowed origins.
   const allowed = (env.CORS_ORIGINS || "")
     .split(",")
-    .map((o) => o.trim())
+    .map((origin) => origin.trim())
     .filter(Boolean);
+
   return {
     origin: allowed.length > 0 ? allowed : false,
     credentials: true,
@@ -73,35 +75,74 @@ export function createAccessLogger(env = process.env) {
   });
 }
 
-const app = express();
+// Supported API versions and their lifecycle metadata.
+// When v2 is introduced, add it here and set a deprecationDate for v1
+// (6 months out) so both versions are served during the overlap period.
+export const API_VERSIONS = [
+  {
+    version: "v1",
+    status: "current",
+    deprecationDate: null,
+  },
+];
 
-// Access logging must be registered early so all requests are captured.
-app.use(createAccessLogger());
+// Build the versioned routers. Handlers stay version-agnostic so the same
+// routers can be mounted under multiple versions during an overlap period.
+function buildVersionRouters() {
+  return {
+    v1: {
+      merchants: merchantsRouter,
+      payments: paymentsRouter,
+    },
+  };
+}
 
-// Attach a request ID to every request for inclusion in error responses.
-app.use((req, res, next) => {
-  req.id = req.headers["x-request-id"] || randomUUID();
-  res.setHeader("x-request-id", req.id);
-  next();
-});
+export function createApp() {
+  const app = express();
 
-app.use(express.json());
+  // Access logging must be registered early so all requests are captured.
+  app.use(createAccessLogger());
 
-app.use(auditMiddleware);
+  // Attach a request ID to every request for inclusion in error responses.
+  app.use((req, res, next) => {
+    req.id = req.headers["x-request-id"] || randomUUID();
+    res.setHeader("x-request-id", req.id);
+    next();
+  });
 
-app.use("/merchants", merchantsRouter);
-app.use("/payments", paymentsRouter);
+  app.use(express.json());
+  app.use(auditMiddleware);
 
-// 404 handler for unmatched routes, using the standard error format.
-app.use((req, res, next) => {
-  const err = new Error("Not Found");
-  err.status = 404;
-  err.code = "NOT_FOUND";
-  next(err);
-});
+  // Meta endpoint listing supported versions with deprecation dates.
+  app.get("/api", (req, res) => {
+    res.json({ versions: API_VERSIONS });
+  });
 
-// Shared error middleware must be registered last, after all routes.
-app.use(errorMiddleware);
+  // Mount versioned routers under /api/<version>/.
+  const versionRouters = buildVersionRouters();
+  for (const { version } of API_VERSIONS) {
+    const routers = versionRouters[version];
+    if (!routers) continue;
+    const base = `/api/${version}`;
+    app.use(`${base}/merchants`, routers.merchants);
+    app.use(`${base}/payments`, routers.payments);
+  }
+
+  // 404 handler for unmatched routes, using the standard error format.
+  app.use((req, res, next) => {
+    const err = new Error("Not Found");
+    err.status = 404;
+    err.code = "NOT_FOUND";
+    next(err);
+  });
+
+  // Shared error middleware must be registered last, after all routes.
+  app.use(errorMiddleware);
+
+  return app;
+}
+
+const app = createApp();
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Pulsar API running on port ${PORT}`));
