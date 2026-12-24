@@ -56,6 +56,7 @@ coordinated disclosure, and the current [rewards and recognition policy](SECURIT
 - [Privacy & GDPR](#privacy--gdpr)
 - [Security](#security)
 - [Contributing](#contributing)
+- [Contributors](#contributors)
 - [Code of Conduct](#code-of-conduct)
 - [License](#license)
 
@@ -1068,6 +1069,40 @@ least 1 approving review and all CI checks passing. Direct pushes and
 force-pushes to `main` are disabled. See the
 [Branch Protection Rules](CONTRIBUTING.md#branch-protection-rules) section
 in CONTRIBUTING.md for the full list of required status checks.
+
+---
+
+## Contributors
+
+Thanks to everyone who has contributed to Pulsar! Contributions of all kinds are
+recognised — code, documentation, tests, design, bug reports, reviews, and more.
+
+<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
+[![All Contributors](https://img.shields.io/badge/all_contributors-1-orange.svg?style=flat-square)](#contributors)
+<!-- ALL-CONTRIBUTORS-BADGE:END -->
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/queenannaE"><img src="https://avatars.githubusercontent.com/u/9919?v=4?s=100" width="100px;" alt="queenannaE"/><br /><sub><b>queenannaE</b></sub></a><br /><a href="#maintenance-queenannaE" title="Maintenance">🚧</a> <a href="https://github.com/queenannaE/pulsar-contracts/commits?author=queenannaE" title="Code">💻</a> <a href="https://github.com/queenannaE/pulsar-contracts/commits?author=queenannaE" title="Documentation">📖</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+> **New here?** After your first merged contribution, comment
+> `@all-contributors please add @<your-username> for <contribution-type>` on your
+> pull request (or ask a maintainer to do so) and the bot will add you to the
+> table above. See
+> [Adding a contributor](CONTRIBUTING.md#adding-a-contributor) in
+> CONTRIBUTING.md for details.
 
 ---
 
