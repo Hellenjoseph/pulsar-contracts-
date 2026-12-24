@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import { useAuditLog } from "../hooks/useAuditLog";
 import { useContractCall } from "../hooks/useContractCall";
-import { Spinner, ErrorMessage, SuccessBanner } from "./ContractCallStatus";
+import { Spinner, LoadingButton, ErrorMessage, SuccessBanner } from "./ContractCallStatus";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 interface GlobalStats {
@@ -230,13 +230,14 @@ function AdminPanelContent({
       {/* Stats tab */}
       {tab === "stats" && (
         <div className="space-y-3">
-          <button
+          <LoadingButton
             onClick={loadStats}
-            disabled={statsCall.state.status === "loading"}
-            className="rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50 text-white py-1.5 px-4 text-sm font-medium transition-colors flex items-center gap-2"
+            loading={statsCall.state.status === "loading"}
+            loadingLabel="Loading…"
+            className="rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white py-1.5 px-4 text-sm font-medium transition-colors flex items-center gap-2"
           >
-            {statsCall.state.status === "loading" ? <Spinner label="Loading…" /> : "Refresh Stats"}
-          </button>
+            Refresh Stats
+          </LoadingButton>
           {statsCall.state.status === "error" && <ErrorMessage message={statsCall.state.message} />}
           {stats && (
             <dl className="grid grid-cols-3 gap-4">
@@ -253,13 +254,14 @@ function AdminPanelContent({
             </dl>
           )}
           <div className="pt-2">
-            <button
+            <LoadingButton
               onClick={handleCleanup}
-              disabled={cleanupCall.state.status === "loading"}
-              className="rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-surface)] disabled:opacity-50 text-[var(--color-text)] py-1.5 px-4 text-sm transition-colors flex items-center gap-2"
+              loading={cleanupCall.state.status === "loading"}
+              loadingLabel="Running…"
+              className="rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-surface)] text-[var(--color-text)] py-1.5 px-4 text-sm transition-colors flex items-center gap-2"
             >
-              {cleanupCall.state.status === "loading" ? <Spinner label="Running…" /> : "Trigger Cleanup"}
-            </button>
+              Trigger Cleanup
+            </LoadingButton>
             {cleanupCall.state.status === "success" && <SuccessBanner txHash={cleanupCall.state.txHash} />}
             {cleanupCall.state.status === "error" && <ErrorMessage message={cleanupCall.state.message} />}
           </div>
@@ -269,13 +271,14 @@ function AdminPanelContent({
       {/* Merchants tab */}
       {tab === "merchants" && (
         <div className="space-y-3">
-          <button
+          <LoadingButton
             onClick={loadMerchants}
-            disabled={merchantsCall.state.status === "loading"}
-            className="rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50 text-white py-1.5 px-4 text-sm font-medium transition-colors flex items-center gap-2"
+            loading={merchantsCall.state.status === "loading"}
+            loadingLabel="Loading…"
+            className="rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white py-1.5 px-4 text-sm font-medium transition-colors flex items-center gap-2"
           >
-            {merchantsCall.state.status === "loading" ? <Spinner label="Loading…" /> : "Load Merchants"}
-          </button>
+            Load Merchants
+          </LoadingButton>
           {merchantsCall.state.status === "error" && <ErrorMessage message={merchantsCall.state.message} />}
           {merchantsCall.state.status === "loading" && merchants.length === 0 && (
             <div className="space-y-2" aria-hidden="true">

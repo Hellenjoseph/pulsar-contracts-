@@ -21,6 +21,15 @@ new contributors understand trade-offs and avoid re-litigating settled decisions
 | [ADR-0007](./0007-subscription-payment-model.md) | Subscription Payment Model | Accepted |
 | [ADR-0008](./0008-whitelist-enforcement-model.md) | Merchant Whitelist Enforcement Model (SC-065) | Accepted |
 
+## Modules excluded from the production architecture
+
+These modules are compiled only with a non-default feature and are not part of
+the deployed contract:
+
+| Module | Feature | Purpose |
+|---|---|---|
+| `contracts/payment-processing-contract/src/webhook.rs` | `scaffold` | Reference model of webhook signing, retry, and delivery tracking. Production webhooks are handled by `services/webhook`. Tested in CI with `--all-features`. |
+
 ## Creating a new ADR
 
 1. Copy [`0000-template.md`](./0000-template.md) to a new file named
