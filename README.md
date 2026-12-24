@@ -97,6 +97,21 @@ Each on-chain operation that creates or updates contract storage consumes ledger
 
 ---
 
+## System Architecture
+
+Pulsar is built as a distributed system with multiple services. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for a detailed diagram showing all services and their interactions.
+
+**Key components**:
+
+- **Smart Contract** — Soroban WASM on Stellar network, handles payment logic
+- **REST API** — Express.js service for order creation, payment submission, and health checks
+- **Event Indexer** — Node.js service that streams contract events into PostgreSQL
+- **Analytics Service** — Aggregates and reports on payment data
+- **Webhook Service** — Sends real-time notifications of payment events
+- **Frontend** — React-based merchant dashboard and payment UI
+
+---
+
 ## Prerequisites
 
 | Tool | Install |

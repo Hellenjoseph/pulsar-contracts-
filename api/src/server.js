@@ -6,6 +6,7 @@ import { errorMiddleware } from "./middleware/errors.js";
 import { auditMiddleware } from "./middleware/audit.js";
 import merchantsRouter from "./routes/merchants.js";
 import paymentsRouter from "./routes/payments.js";
+import healthRouter from "./routes/health.js";
 
 export function buildCorsOptions(env = process.env) {
   const nodeEnv = env.NODE_ENV || "development";
@@ -112,6 +113,9 @@ export function createApp() {
 
   app.use(express.json());
   app.use(auditMiddleware);
+
+  // Health endpoint (no auth required)
+  app.use("/health", healthRouter);
 
   // Meta endpoint listing supported versions with deprecation dates.
   app.get("/api", (req, res) => {

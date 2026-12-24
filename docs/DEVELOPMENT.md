@@ -5,6 +5,7 @@ This guide provides instructions for setting up a development environment and wo
 ## Table of Contents
 
 - [Quick Start](#quick-start)
+- [System Architecture](#system-architecture)
 - [Development Setup](#development-setup)
 - [Building](#building)
 - [Testing](#testing)
@@ -46,6 +47,20 @@ stellar contract deploy \
 export CONTRACT_ID="<returned_contract_id>"
 bash scripts/seed.sh config/local.toml
 ```
+
+## System Architecture
+
+Pulsar is a distributed payment processing system. For a comprehensive overview of all services, their roles, and interactions, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Key services**:
+
+- **Smart Contract** (Soroban/WASM) — Payment logic, merchant management, refunds
+- **REST API** (Node.js) — HTTP interface for order creation and payment submission
+- **Event Indexer** (Node.js) — Streams contract events into PostgreSQL
+- **Analytics Service** (optional) — Real-time payment analytics and reporting
+- **Frontend** (React) — Merchant dashboard and payment UI
+
+New contributors should read [ARCHITECTURE.md](ARCHITECTURE.md) to understand how these components interact.
 
 ## Development Setup
 
