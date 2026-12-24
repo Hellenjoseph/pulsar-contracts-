@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import crypto, { randomUUID } from "crypto";
 import { registerWebhook, getWebhook, deleteWebhook } from "./store";
@@ -5,6 +6,7 @@ import { checkDependencies, ComponentStatus } from "./health";
 import * as dlq from "./dlq";
 import { assertSecureUrl, deliver, deliverOnce } from "./deliver";
 import { ApiError, errorHandler, notFoundHandler } from "./errors";
+import { StrKey } from "@stellar/stellar-sdk";
 
 // ── Webhook registration handshake ──────────────────────────────────────────
 //
@@ -210,6 +212,13 @@ export function createRouter(rpcUrl: string, contractId: string): express.Router
           400,
         ),
       );
+      return;
+    }
+    if (!StrKey.isValidEd25519PublicKey(merchantAddress)) {
+      res.status(422).json({
+        error:
+          "merchantAddress must be a valid Stellar G-address (Ed25519 public key)",
+      });
       return;
     }
     try {
